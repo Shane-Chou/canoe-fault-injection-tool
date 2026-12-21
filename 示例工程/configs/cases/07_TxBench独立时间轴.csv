@@ -1,0 +1,6 @@
+﻿name,fault_type,bus,message_name,signal_name,value,value_kind,trigger_mode,duration_ms,disturbance_mode,disturbance_count,dry_run,note,start_ms,manual_order,parallel_group
+未命名用例,signal_override,CAN1,BenchStatus,SampleValue,50,physical,timed,30000,0,-1,False,,0,1,
+未命名用例,signal_override,CAN1,BenchDetail,DetailValue,1,physical,timed,9000,0,-1,False,,2000,2,
+未命名用例,checksum_disturb,CAN1,BenchStatus,,1,physical,timed,5000,3,-1,False,,5000,3,
+未命名用例,counter_disturb,CAN1,BenchStatus,,,physical,timed,3000,1,-1,False,,15000,4,
+未命名用例,checksum_disturb,CAN1,BenchStatus,,1,physical,timed,2000,3,-1,False,,25000,5,

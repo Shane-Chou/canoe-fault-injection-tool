@@ -4,11 +4,11 @@
 
 **把一张测试用例表变成可检查、可编辑、可重复执行的 CAN 信号时序。**
 
-面向 CANoe 仿真测试和软件验证人员。工具用 DBC 识别测试信号，按计划执行单条输入、手动队列或多条用例，记录下发、读回和恢复过程。v2.5 增加原始报文校验，支持从 ASC、BLF 日志检查应用层 CRC 与滚动计数器。
+从 CSV 或 Excel 导入测试用例，用 DBC 定位信号，在 CANoe 仿真中安排输入、检查读回并恢复原值。发送端可自动更新 CRC 和滚动计数器，接收端可从 ASC 或 BLF 原始帧复核结果。
 
-[下载 v2.6.3-fix1 Windows x64 免安装包](https://github.com/Shane-Chou/canoe-fault-injection-tool/releases/download/v2.6.3-fix1/CANoe-Fault-Injection-Tool-v2.6.3-fix1-Windows-x64.zip) · [示例工程](https://github.com/Shane-Chou/canoe-fault-injection-tool/releases/download/v2.6.3-fix1/CANoe-Examples-v2.6.3.zip) · [纯源码](https://github.com/Shane-Chou/canoe-fault-injection-tool/releases/download/v2.6.3-fix1/CANoe-Source-v2.6.3-fix1.zip) · [所有发布版本](https://github.com/Shane-Chou/canoe-fault-injection-tool/releases) · [版本对照与校验值](CHANGELOG.md) · [操作手册](使用说明_2.6.3.txt) · [开发与测试](docs/development.md)
+[下载 v2.7 Windows x64 免安装包](https://github.com/Shane-Chou/canoe-fault-injection-tool/releases/download/v2.7/CANoe-Fault-Injection-Tool-v2.7-Windows-x64.zip) · [示例工程](https://github.com/Shane-Chou/canoe-fault-injection-tool/releases/download/v2.7/CANoe-Examples-v2.7.zip) · [纯源码](https://github.com/Shane-Chou/canoe-fault-injection-tool/releases/download/v2.7/CANoe-Source-v2.7.zip) · [所有发布版本](https://github.com/Shane-Chou/canoe-fault-injection-tool/releases) · [版本对照与校验值](CHANGELOG.md) · [操作手册](docs/usage.md) · [开发与测试](docs/development.md)
 
-**v2.6.3-fix1** 修复了示例包解压后多一层目录导致的“TxBench 干扰未就绪”。已有 v2.6.3 示例包可继续使用。请在新目录解压工具，重新连接 TxBench 并从工具启动测量，确认日志显示“TxBench 干扰已就绪”。
+**v2.7** 支持为每个信号单独设置开始时间和持续时间。执行中按 `Ctrl+Enter` 可追加故障。[07 号用例](示例工程/configs/cases/07_TxBench独立时间轴.csv) 让 `SampleValue` 保持 50 达 30 秒，期间先后注入 CRC 和计数器故障。两种干扰也可以重叠，分别到期，原信号继续按原计划计时。
 
 日常使用只需下载 Windows x64 免安装包，解压后双击 `CANoe工具/启动工具.cmd`，再选择自己的工程和 DBC。无需安装 Python。
 
@@ -59,6 +59,7 @@
 | [04 发动机多信号](示例工程/configs/cases/04_发动机多信号_离线.csv) | 离线演练及预期列处理 | [demo.dbc](示例工程/sample_dbc/demo.dbc) |
 | [05 批量选择](示例工程/configs/cases/05_批量选择示例.csv) | 同一文件的多条用例与批次切换 | `testTFS.dbc` |
 | [06 双信号同步](示例工程/configs/cases/06_双信号同步.csv) | 同报文与跨报文的两个同步场景 | `testTFS.dbc` |
+| [07 独立时间轴](示例工程/configs/cases/07_TxBench独立时间轴.csv) | 信号定时、CRC 偏移和计数器冻结 | [TxBench/testTFS.dbc](示例工程/examples/TxBench/testTFS.dbc) |
 
 更多输入示例、时间单位、同名信号处理和常见问题见 [测试人员指南](docs/testing.md)。
 
@@ -77,9 +78,9 @@
 | 0.050 s | 同上 | 4 | 2 | 计数器跳变 |
 
 - 工具按名称提示候选字段。项目通信规范决定算法、覆盖范围、固定 Data ID 和计数区间。支持 12 种 CRC 预设和自定义参数，可单独启用 CRC 或计数器。
-- 默认 `testTFS.dbc` 没有 CRC 字段。练习编辑时请加载 `CRC_Demo.dbc`，导入配套 JSON 后打开 `example.asc`。规则按 DBC 内容的 SHA-256 指纹区分。
+- `simcan1/testTFS.dbc` 没有 CRC 字段。练习编辑时请加载 `CRC_Demo.dbc`，导入配套 JSON 后打开 `example.asc`。规则按 DBC 内容的 SHA-256 指纹区分。
 - **跟踪 ASC** 从当前文件末尾读取新增完整记录。活动故障表显示该通道、该报文最近一帧的结果。完整报告和规则快照保存在 `logs/crc/`。
-- 当前实现只读分析应用层数据，未实现发送端 CRC 自动重算、ARXML 解析或完整 AUTOSAR E2E 状态机。判断 ECU 是否接受输入，仍需检查被测功能输出和预期行为。
+- 发送端可在离线仿真和 CANoe Simulated Bus 工作副本中更新 CRC 和计数器。手动干扰示例需要 TxBench 与匹配的规则。接收校验只读取记录帧。当前不支持 ARXML 解析和完整的 AUTOSAR E2E 状态机。
 
 ## 怎么判断测试结果
 
@@ -92,7 +93,7 @@
 
 ## 版本与维护
 
-[版本历史](CHANGELOG.md)收录 v2.0 至 v2.6.3-fix1 的源码标签、变更及下载入口。
+[版本历史](CHANGELOG.md)收录 v2.0 至 v2.7 的源码标签、变更及下载入口。
 
 当前源码的模块职责、测试指令、工程副本和日志路径见 [开发与测试](docs/development.md)。项目包含 Windows 运行环境和第三方依赖的使用说明。使用工程样例和分发文件时，请遵守对应组件的授权条件。
 

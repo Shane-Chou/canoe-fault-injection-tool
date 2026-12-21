@@ -57,7 +57,7 @@ class MainWindow(QMainWindow,CaseEditor):
         self.setWindowTitle(f"CANoe 故障注入工具 v{__version__}")
         self.setWindowIcon(QIcon(ICON))
         self.setStyleSheet(THEME)
-        self._layout_settings=QSettings("FaultBench","Layout263")
+        self._layout_settings=QSettings("FaultBench","Layout270")
         self.setMinimumSize(580,400)
         screen=self.screen().availableGeometry()
         self.resize(min(1220,screen.width()-40),min(800,screen.height()-66))
@@ -232,7 +232,7 @@ class MainWindow(QMainWindow,CaseEditor):
         self.injection_tree.item_selected.connect(self._on_item_selected)
 
         self.fault_config.inject_requested.connect(self._on_inject)
-        self.fault_config.enqueue_requested.connect(lambda r:self._edit_plan("add") if self.fault_config.case_add else self._enqueue(r))
+        self.fault_config.enqueue_requested.connect(self._add_request)
         self.active_table.update_btn.clicked.connect(self._update_queued)
         self.active_table.remove_btn.clicked.connect(self._remove_queued)
         self.active_table._table.move_requested.connect(self._move_queued)
@@ -470,7 +470,18 @@ class MainWindow(QMainWindow,CaseEditor):
             self.fault_config._target_label.setText(f"{message} / {signal_name}  ·  1 位，0 或 1")
 
     # ---- 故障注入 ----
-    def _on_inject(self, req: FaultRequest) -> None:
+    def _add_request(self, req):
+        if self.active_table.busy:
+            if not self._run or self._stop_after or self._close_after:
+                self._on_log("正在切换或恢复计划，未追加")
+                return
+            self._on_inject(req, append_to=self._run)
+        elif self.fault_config.case_add:
+            self._edit_plan("add")
+        else:
+            self._enqueue(req)
+
+    def _on_inject(self, req: FaultRequest, *, append_to=None) -> None:
         if not self._service:
             self._on_log("请先连接 CANoe")
             return
@@ -479,9 +490,13 @@ class MainWindow(QMainWindow,CaseEditor):
         if not self._confirm_without_dbc([req]):
             return
         if self.fault_config.confirm_enabled():
-            if not self._confirm_inject(req):
+            if not self._confirm_inject(req, append_to is not None):
                 return
         try:
+            if append_to is not None:
+                fid = self._service.submit(req, append_to=append_to)
+                self._on_log(f"已提交追加请求 {fid}，仅本次执行，可在活动故障表单独停止")
+                return
             fid = self._service.inject(req)
             if req.dry_run:
                 self._on_log(f"已提交预演请求：{fid}，不会写入")
@@ -499,7 +514,7 @@ class MainWindow(QMainWindow,CaseEditor):
             self._on_log(f"注入失败：{exc}")
             QMessageBox.warning(self, "注入失败", str(exc))
 
-    def _confirm_inject(self, req: FaultRequest) -> bool:
+    def _confirm_inject(self, req: FaultRequest, append=False) -> bool:
         target = req.message_name or ""
         if req.signal_name:
             target = f"{target} / {req.signal_name}"
@@ -518,7 +533,9 @@ class MainWindow(QMainWindow,CaseEditor):
                 msg+="\nTxBench 仿真示例，结束后自动恢复正常规则。"
         if req.trigger_mode==TriggerMode.TIMED:
             msg+=f"\n定时上限：{req.duration_ms} ms"
-        if self.active_table.steps:
+        if append:
+            msg+="\n立即追加到当前执行，不写回原用例。结束并恢复时一起停止。"
+        elif self.active_table.steps:
             msg+="\n本次只执行右侧单条配置。整组执行请使用活动故障栏的按钮。"
         return (
             QMessageBox.question(self, "确认注入", msg)
@@ -931,17 +948,18 @@ class MainWindow(QMainWindow,CaseEditor):
                 raise ValueError("仅预演已开启，手动队列未执行")
             if manual and self.fault_config.confirm_enabled():
                 answer=QMessageBox.question(self,"确认执行队列",
-                    f"按活动故障表顺序执行共 {len(steps)} 项？只确认这一次。\n"
-                    "同步组一起下发，按各自时长恢复。最长定时结束后继续，未定时项保持。")
+                    f"按时间轴执行共 {len(steps)} 项？只确认这一次。\n"
+                    "指定开始时间的项目独立执行，自动项等待前序定时完成。各项独立恢复。")
                 if answer!=QMessageBox.StandardButton.Yes:
                     return
             if not manual and self._batch:
                 entry=self._batch[self._batch_pos][0]
                 self._log_technical_threadsafe(f"执行 {self._batch_pos+1}/{len(self._batch)} {entry.label}")
             self._run=self._service.start_plan(steps,manual=ordered)
-            self.fault_config._add_btn.setEnabled(False)
+            self.fault_config.live_add=True
+            self.fault_config.show_case_add(self.fault_config.case_add)
             self.active_table.set_plan(self._run.steps,True,manual=manual)
-            self._on_log(f"开始执行 {len(steps)} 条计划，"+("按手动队列顺序下发" if manual else "按相对开始时间下发"))
+            self._on_log(f"开始执行 {len(steps)} 条计划，"+("按独立时间轴下发" if manual else "按相对开始时间下发"))
         except (ValueError,FaultError) as exc:
             self._on_log(f"无法开始：{exc}")
             QMessageBox.warning(self,"无法开始用例",str(exc))
@@ -1078,6 +1096,7 @@ class MainWindow(QMainWindow,CaseEditor):
             if not state.plan_running:
                 run=self._run
                 self._run=None
+                self.fault_config.live_add=False
                 self._sync_editor()
                 self.fault_config._add_btn.setEnabled(True)
                 if (not self._queued and not self._batch_cancelled and not run.error

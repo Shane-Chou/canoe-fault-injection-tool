@@ -93,7 +93,7 @@ def test_only_fixture_and_disposable_copy(tmp_path,fixture):
     i=raw.index(b'\xef\xbb\xbf<?xml',4000)
     xml=raw[i:raw.index(b'</systemvariables>',i)+18]
     assert len(xml.replace(b'\r\n',b'\n'))==int(raw[:i].splitlines()[-1])
-    assert len(ElementTree.fromstring(xml).findall('./namespace/namespace[@name="TxBenchLab"]/variable'))==14
+    assert len(ElementTree.fromstring(xml).findall('./namespace/namespace[@name="TxBenchLab"]/variable'))==28
     assert digest(src)==CFG
     w=WorkspaceTx(cfg,tmp_path)
     p=cfg.parent/'engine.can'
@@ -104,10 +104,11 @@ def test_only_fixture_and_disposable_copy(tmp_path,fixture):
     assert data.count('output(')==3
     for slot in (0,1):
         a=data.index(f'labBegin({slot});')
-        b=data.index(f'labSample({slot}, 2,')
+        b=data.index(f'labSample({slot+2}, 2,')
         c=data.index(f'labSample({slot}, 1,')
         d=data.index(f'labEmitted({slot});')
         assert a<b<c<d and 'output(' in data[c:d]
+        assert f'labEmitted({slot+2});' in data[d:]
     w.restore()
     assert digest(p)==ENGINE and digest(SAMPLE/'engine.can')==ENGINE
     assert (cfg.parent/'testPanel.xvp').read_bytes()==(SAMPLE/'testPanel.xvp').read_bytes()

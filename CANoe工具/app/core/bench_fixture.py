@@ -12,6 +12,8 @@ CFG = '12fa4d44e218e92f25d7b000f3d16e0570b9ed75a0cefa2b59bb851d12b6e292'
 ENGINE = '0c08c2542676d2a8d400fbc7322c6da465577c158618acac0c4be4031fa0560e'
 PROFILE = '60e0f17cf800464b759dbc5d4266c3490bce36c83fc425b7f344d861d42d59fe'
 NAMES = ('BenchStatus', 'BenchDetail')
+# Slots 0/1 handle CRC, slots 2/3 independently handle counters.
+SLOTS = range(2*len(NAMES))
 FIELDS = ('Kind', 'Mode', 'Value', 'Limit', 'Ticket', 'Echo', 'Frames')
 
 
@@ -41,14 +43,14 @@ def stage_fixture(source, working):
     if not m or len(m[2].replace(b'\r\n',b'\n')) != int(m[1]):
         raise ValueError('TxBench 系统变量区长度不符')
     lines = ['    <namespace name="TxBenchLab" comment="" interface="">']
-    for slot in (0,1):
+    for slot in SLOTS:
         for field in FIELDS:
             lines.append(f'      <variable anlyzLocal="2" readOnly="false" valueSequence="false" unit="" name="{field}{slot}" comment="" bitcount="32" isSigned="true" encoding="65001" type="int" startValue="0" />')
     lines.append('    </namespace>')
     anchor = b'  </namespace>\r\n</systemvariables>'
     xml = m[2].replace(anchor, '\r\n'.join(lines).encode('ascii')+b'\r\n'+anchor)
     tree = ElementTree.fromstring(xml)
-    if len(tree.findall('./namespace/namespace[@name="TxBenchLab"]/variable')) != 2*len(FIELDS):
+    if len(tree.findall('./namespace/namespace[@name="TxBenchLab"]/variable')) != len(SLOTS)*len(FIELDS):
         raise ValueError('TxBench 控制变量创建失败')
     length = str(len(xml.replace(b'\r\n',b'\n'))).encode()
     working.write_bytes(raw[:m.start(1)] + length + b'\r\n' + xml + raw[m.end(2):])
@@ -58,8 +60,8 @@ def stage_fixture(source, working):
 # This fixture is embedded exclusively in the disposable copy of TxBench/engine.can.
 # Its two clocks still belong to the original 100 ms timer. No receive handler.
 DECL = """
-  long labTicket[2], labKind[2], labMode[2], labValue[2], labLimit[2], labFrames[2];
-  long labSeed[2], labPrevious[4], labValid[4], labHold[2];
+  long labTicket[4], labKind[4], labMode[4], labValue[4], labLimit[4], labFrames[4];
+  long labSeed[4], labPrevious[4], labValid[4], labHold[4];
 """
 
 FUNCTIONS = """
@@ -95,8 +97,7 @@ void labBegin(long slot)
 
 long labSample(long slot, long kind, long normal, long span)
 {
-  long pos, x;
-  pos = 2 * slot + kind - 1;
+  long x;
   x = normal;
   if (labKind[slot] == kind && (labLimit[slot] < 0 || labFrames[slot] < labLimit[slot]))
   {
@@ -106,7 +107,7 @@ long labSample(long slot, long kind, long normal, long span)
       if (labFrames[slot] == 0)
       {
         labHold[slot] = normal;
-        if (labValid[pos]) labHold[slot] = labPrevious[pos];
+        if (labValid[slot]) labHold[slot] = labPrevious[slot];
       }
       x = labHold[slot];
     }
@@ -117,8 +118,8 @@ long labSample(long slot, long kind, long normal, long span)
     }
     if (labMode[slot] == 3) x = (normal + span + labValue[slot]) % span;
   }
-  labPrevious[pos] = x;
-  labValid[pos] = 1;
+  labPrevious[slot] = x;
+  labValid[slot] = 1;
   return x;
 }
 
@@ -158,10 +159,11 @@ def attach_fixture(work):
     for slot, (symbol, modulus, width) in enumerate((('benchA',16,256),('benchB',15,65536))):
         first = f'  {symbol}.byte({0 if slot == 0 else 3}) ='.encode()
         var = f'FB26Tx{slot}n0'
-        insert(first, f'  labBegin({slot});\r\n  {var} = labSample({slot}, 2, {var}, {modulus});\r\n'.encode()+first)
+        insert(first, f'  labBegin({slot}); labBegin({slot+2});\r\n  {var} = labSample({slot+2}, 2, {var}, {modulus});\r\n'.encode()+first)
         crc = f'  {symbol}.byte({7 if slot == 0 else 0}) ='.encode()
         insert(crc, f'  v = labSample({slot}, 1, v, {width});\r\n'.encode()+crc)
         end = f'output({symbol});'.encode()
-        insert(end, end+f' labEmitted({slot});'.encode())
-    insert(b'on start\r\n{', b'on start\r\n{\r\n labWrite(0, "Ticket", 0); labWrite(1, "Ticket", 0);\r\n labWrite(0, "Echo", 0); labWrite(1, "Echo", 0);')
+        insert(end, end+f' labEmitted({slot}); labEmitted({slot+2});'.encode())
+    reset = ''.join(f' labWrite({i}, "{field}", 0);\r\n' for i in SLOTS for field in ('Ticket','Echo','Frames'))
+    insert(b'on start\r\n{', b'on start\r\n{\r\n'+reset.encode())
     work.changes[path] = original, code

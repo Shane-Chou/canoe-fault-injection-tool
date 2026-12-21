@@ -57,6 +57,7 @@ class _Command:
     req: FaultRequest | None = None
     fault_id: str | None = None
     expected_active: ActiveFault | None = None
+    append_to: Timeline | None = None
 
 
 @dataclass
@@ -216,7 +217,7 @@ class FaultService:
     # ------------------------------------------------------------------
     # 对外操作（线程安全，入队）
     # ------------------------------------------------------------------
-    def submit(self, req: FaultRequest) -> str:
+    def submit(self, req: FaultRequest, *, append_to=None) -> str:
         """入队一条故障注入命令，返回分配的 fault_id（异步执行）。
 
         入队前做同步校验（字段、连接、测量状态、信号存在性、fault_id 重复），
@@ -226,14 +227,22 @@ class FaultService:
             raise FaultError("后台执行通道未运行，请重新连接")
         if self._recover_pending:
             raise FaultError("正在恢复，完成后可再次注入")
-        if self.plan_running and (req.bus.casefold(),req.message_name,req.signal_name,req.fault_type) in self._plan.targets:
+        target = (req.bus.casefold(),req.message_name,req.signal_name,req.fault_type)
+        if append_to is not None:
+            if append_to is not self._plan or append_to.done or append_to.cancel.is_set():
+                raise FaultError("当前计划已结束或正在恢复，未追加")
+            if req.dry_run:
+                raise FaultError("仅预演不能追加到正在执行的计划")
+            if target in append_to.live:
+                raise FaultError("该目标的同类故障正在执行，请等待该项完成。其他信号、CRC 和计数器可以分别追加。")
+        elif self.plan_running and target in self._plan.targets:
             raise FaultError("此信号正在按用例执行。结束用例后可手动更新该信号。")
         self._validate(req)
         active = self._active_signal(req)
         fault_id = (active.fault_id if active else req.fault_id) or uuid.uuid4().hex[:12]
         self._log(f"单条请求 {fault_id} {req.bus} {req.message_name}.{req.signal_name or req.fault_type.value} "
                   f"值={req.value} 触发={req.trigger_mode.value} 时长={req.duration_ms} 预演={req.dry_run}")
-        self._queue.put(_Command(kind="inject", req=req, fault_id=fault_id))
+        self._queue.put(_Command(kind="inject", req=req, fault_id=fault_id, append_to=append_to))
         self._emit()
         return fault_id
 
@@ -429,6 +438,18 @@ class FaultService:
         return list(grouped.values())
 
     def _apply_steps(self, rows):
+        # A scheduled occurrence takes over a still-running addition on the same target.
+        plan = self._plan
+        if plan and plan.appended:
+            targets = {s.target for s in rows}
+            for fid in list(plan.appended):
+                r = self._requests[fid]
+                if (r.bus.casefold(),r.message_name,r.signal_name,r.fault_type) in targets:
+                    if r.fault_type != FaultType.SIGNAL_OVERRIDE:
+                        self._execute_stop(fid)
+                        if fid in self._active:
+                            raise FaultError("追加故障尚未恢复")
+                    self._log(f"[{plan.run_id}] 计划接替追加故障 {fid}")
         if len(rows)==1:
             req = rows[0].req
             previous = self._active_signal(req)
@@ -438,6 +459,8 @@ class FaultService:
                 current = self._active.get(fid)
             if current is None or current is previous:
                 raise FaultError(self._last_message or "写入未确认")
+            if plan:
+                plan.appended.discard(fid)
             return [fid]
         ids = [(a.fault_id if (a:=self._active_signal(s.req)) else uuid.uuid4().hex[:12]) for s in rows]
         updates=[(s.req,s.req.value,None) for s in rows]
@@ -450,6 +473,8 @@ class FaultService:
         for fid, s, baseline in zip(ids,rows,previous,strict=True):
             self._verified_signals.setdefault(fid,(s.req,baseline))
             self._register_active(s.req,fid,s.req.value)
+        if plan:
+            plan.appended.difference_update(ids)
         return ids
 
     def _release_steps(self, rows):
@@ -478,13 +503,13 @@ class FaultService:
         job = lab.begin(req)
         self._register_active(req, fid, job.label)
         with self._lock:
-            self._lab_jobs[fid] = (lab, req.message_name, time.monotonic())
+            self._lab_jobs[fid] = (lab, req.message_name, job.kind, time.monotonic())
             self._active[fid].status = FaultStatus.LAB_WAIT
         self._set_message(f'TxBench {req.message_name} 已提交，等待示例发送帧 · {job.label}')
 
     def _poll_lab(self):
         changed = False
-        for fid,(lab,name,submitted) in list(self._lab_jobs.items()):
+        for fid,(lab,name,kind,submitted) in list(self._lab_jobs.items()):
             if lab.closed:
                 self._lab_jobs.pop(fid,None)
                 self._remove_active(fid)
@@ -492,7 +517,7 @@ class FaultService:
                 changed=True
                 continue
             try:
-                job = lab.progress(name)
+                job = lab.progress(name,kind)
                 if job.done:
                     self._lab_jobs.pop(fid, None)
                     self._remove_active(fid)
@@ -582,7 +607,23 @@ class FaultService:
         if cmd.kind == "recover_all" and self.plan_running:
             self._plan.finish(self,cancelled=True)
         if cmd.kind == "inject":
+            plan = cmd.append_to
+            if plan is not None:
+                if plan is not self._plan or plan.done or plan.cancel.is_set():
+                    self._set_message("原计划已结束，未执行追加故障")
+                    return
+                r = cmd.req
+                key = (r.bus.casefold(),r.message_name,r.signal_name,r.fault_type)
+                if key in plan.live:
+                    raise FaultError("同一目标的计划已开始，未追加")
+                self._validate(r)
+                current = self._active_signal(r)
+                if current:
+                    cmd.fault_id = current.fault_id
             self._execute_inject(cmd)
+            if plan is not None and cmd.fault_id in self._active:
+                plan.appended.add(cmd.fault_id)
+                self._log(f"[{plan.run_id}] +{plan.elapsed()} ms 追加 {cmd.fault_id}")
         elif cmd.kind == "stop":
             if cmd.fault_id not in self._active:
                 return
@@ -749,9 +790,9 @@ class FaultService:
     # ------------------------------------------------------------------
     def _execute_stop(self, fault_id: str) -> None:
         if fault_id in self._lab_jobs:
-            lab,name,_ = self._lab_jobs[fault_id]
+            lab,name,kind,_ = self._lab_jobs[fault_id]
             if not lab.closed:
-                lab.stop(name)
+                lab.stop(name,kind)
             del self._lab_jobs[fault_id]
             self._remove_active(fault_id)
             self._set_message(f'TxBench {name} 已停止干扰，恢复正常规则')
@@ -891,6 +932,8 @@ class FaultService:
     def _remove_active(self, fault_id: str) -> None:
         with self._lock:
             self._active.pop(fault_id, None)
+            if self._plan is not None:
+                self._plan.appended.discard(fault_id)
             self._deadlines.pop(fault_id, None)
 
     def _mark_all_unknown(self, message: str) -> None:

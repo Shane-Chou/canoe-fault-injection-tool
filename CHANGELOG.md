@@ -6,6 +6,7 @@
 
 | 版本 | 原版日期 | 主要变化 | 操作说明 | 下载 |
 | --- | --- | --- | --- | --- |
+| [v2.7](https://github.com/Shane-Chou/canoe-fault-injection-tool/tree/v2.7) | 2026-12-18 | 多信号独立时间轴、运行中追加、CRC 和计数器独立干扰 | [中文](docs/usage.md) · [English](docs/usage.en.md) · [한국어](docs/usage.ko.md) | [Windows x64](https://github.com/Shane-Chou/canoe-fault-injection-tool/releases/download/v2.7/CANoe-Fault-Injection-Tool-v2.7-Windows-x64.zip) · [示例](https://github.com/Shane-Chou/canoe-fault-injection-tool/releases/download/v2.7/CANoe-Examples-v2.7.zip) · [源码](https://github.com/Shane-Chou/canoe-fault-injection-tool/releases/download/v2.7/CANoe-Source-v2.7.zip) |
 | [v2.6.3-fix1](https://github.com/Shane-Chou/canoe-fault-injection-tool/tree/v2.6.3-fix1) | 2026-12-18 | 修复分包解压后 TxBench 干扰未就绪 | [复测指南](docs/testing.md) | [Windows x64](https://github.com/Shane-Chou/canoe-fault-injection-tool/releases/download/v2.6.3-fix1/CANoe-Fault-Injection-Tool-v2.6.3-fix1-Windows-x64.zip) · [示例](https://github.com/Shane-Chou/canoe-fault-injection-tool/releases/download/v2.6.3-fix1/CANoe-Examples-v2.6.3.zip) · [源码](https://github.com/Shane-Chou/canoe-fault-injection-tool/releases/download/v2.6.3-fix1/CANoe-Source-v2.6.3-fix1.zip) |
 | [v2.6.3](https://github.com/Shane-Chou/canoe-fault-injection-tool/tree/v2.6.3) | 2026-12-18 | 工具与示例分包，优化定时恢复、校验与用例导出 | [使用说明](使用说明_2.6.3.txt) | [Windows x64](https://github.com/Shane-Chou/canoe-fault-injection-tool/releases/download/v2.6.3/CANoe-Fault-Injection-Tool-v2.6.3-Windows-x64.zip) · [示例](https://github.com/Shane-Chou/canoe-fault-injection-tool/releases/download/v2.6.3/CANoe-Examples-v2.6.3.zip) · [源码](https://github.com/Shane-Chou/canoe-fault-injection-tool/releases/download/v2.6.3/CANoe-Source-v2.6.3.zip) |
 | [v2.6.2](https://github.com/Shane-Chou/canoe-fault-injection-tool/tree/v2.6.2) | 2026-12-16 | 统一数字输入，移除上下按钮 | [使用说明](https://github.com/Shane-Chou/canoe-fault-injection-tool/blob/v2.6.2/使用说明_2.6.2.txt) | [Windows x64](https://github.com/Shane-Chou/canoe-fault-injection-tool/releases/download/v2.6.2/CANoe-Fault-Injection-Tool-v2.6.2-Windows-x64.zip) |
@@ -21,14 +22,28 @@
 
 ## 核对下载文件
 
-以 v2.6.3-fix1 为例，在下载目录运行以下 PowerShell 命令。将输出与该版本记录的 SHA-256 对照，或下载同一 Release 中的 .sha256 文件进行比较。
+以 v2.7 为例，在下载目录运行以下 PowerShell 命令。将输出与该版本记录的 SHA-256 对照，或下载同一 Release 中的 .sha256 文件进行比较。
 
 ```powershell
-$zip = "CANoe-Fault-Injection-Tool-v2.6.3-fix1-Windows-x64.zip"
+$zip = "CANoe-Fault-Injection-Tool-v2.7-Windows-x64.zip"
 (Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash
 ```
 
 v2.0 的 GitHub 包已移除一份与通用演示无关的项目专用数据库及其配置，使用下面的摘要校验发布副本。其余已发布的安装包使用本地发布快照。各版本解压目录中后来添加的个人用例、测量日志与本地数据库未纳入发布。
+
+## v2.7 · 多信号独立时间轴与运行中追加
+
+手动队列可以指定各行的相对开始时刻，未指定时间的行保留自动顺序。运行时可追加临时故障，也可以单独停止。TxBench 同一报文的 CRC 和计数器可重叠干扰并独立恢复。
+
+[07 号用例](示例工程/configs/cases/07_TxBench独立时间轴.csv) 包含五行预设动作。CANoe 13.0.117 仿真验收时还临时追加了三项。加入干扰和对照运行均记录到 303 帧连续的 `SampleValue=50`。这次验收覆盖 Simulated Bus 上的发送和原始报文校验。
+
+[发布页](https://github.com/Shane-Chou/canoe-fault-injection-tool/releases/tag/v2.7) · [与上版对比](https://github.com/Shane-Chou/canoe-fault-injection-tool/compare/v2.6.3-fix1...v2.7)
+
+| 下载 | SHA-256 |
+| --- | --- |
+| [CANoe-Fault-Injection-Tool-v2.7-Windows-x64.zip](https://github.com/Shane-Chou/canoe-fault-injection-tool/releases/download/v2.7/CANoe-Fault-Injection-Tool-v2.7-Windows-x64.zip) | `e2c48d559a9b325443615f2ff91b39fd768fadb363eec78b5c2d92955c96221b` |
+| [CANoe-Examples-v2.7.zip](https://github.com/Shane-Chou/canoe-fault-injection-tool/releases/download/v2.7/CANoe-Examples-v2.7.zip) | `9575a30e09ece96db9571dee6d3b3bfac148869feda526a7cd2be00dde8318cf` |
+| [CANoe-Source-v2.7.zip](https://github.com/Shane-Chou/canoe-fault-injection-tool/releases/download/v2.7/CANoe-Source-v2.7.zip) | `933b40eb97999ca437d75fb4978574d92e6835d9e44aebc0bc28196f64255bff` |
 
 ## v2.6.3-fix1 · TxBench 工程识别
 

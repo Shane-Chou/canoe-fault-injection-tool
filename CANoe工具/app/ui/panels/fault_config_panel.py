@@ -163,6 +163,10 @@ class FaultConfigPanel(QWidget):
     def show_case_add(self,enabled):
         self.case_add=enabled
         compact=self.width()<362
+        if getattr(self,"live_add",False):
+            self._add_btn.setText("追加" if compact else "运行中追加")
+            self._add_btn.setToolTip("立即执行右侧故障，可单独停止。仅本次有效，结束并恢复时一并清理（Ctrl+Enter）")
+            return
         self._add_btn.setText(("加用例" if compact else "加入用例") if enabled else
                               ("入队" if compact else "加入队列"))
         self._add_btn.setToolTip("加入当前用例副本，开始时间见活动故障栏（Ctrl+Enter）" if enabled else

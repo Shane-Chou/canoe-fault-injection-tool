@@ -89,8 +89,7 @@ class BenchLab:
             if not getattr(c,'bench_copy',False) or not app.Measurement.Running or int(app.Configuration.OnlineSetup.WorkingMode) not in SIMULATED_BUS_MODES:
                 raise CanoeError('TxBench 仅支持正在测量的 Simulated Bus 示例副本')
 
-    def _write(self,name,job):
-        slot = NAMES.index(name)
+    def _write(self,slot,job):
         self.serial += 1
         job.ticket = self.serial
         if self.client is None:
@@ -107,43 +106,53 @@ class BenchLab:
         job = trial(req)
         with self.lock:
             self._ready()
-            if name in self.jobs:
-                raise CanoeError(f'{name} 已有干扰，请先停止或等待结束')
-            self._write(name,job)
-            self.jobs[name] = job
+            slot = self._slot(name,job.kind)
+            if slot in self.jobs:
+                raise CanoeError(f'{name} 已有同类干扰，请先停止或等待结束')
+            self._write(slot,job)
+            self.jobs[slot] = job
         return job
 
-    def stop(self,name):
+    def _slot(self,name,kind):
+        i = NAMES.index(name)
+        if kind is None:
+            if i in self.jobs and i+len(NAMES) in self.jobs:
+                raise CanoeError("请指定 CRC 或计数器干扰")
+            kind = 1 if i in self.jobs else 2
+        return i + (kind-1)*len(NAMES)
+
+    def stop(self,name,kind=None):
         with self.lock:
-            if name not in self.jobs:
+            slot = self._slot(name,kind)
+            if slot not in self.jobs:
                 return
             self._ready()
             if self.client is not None:
                 cancel = Trial(0,0,0,0,1)
-                self._write(name,cancel)
+                self._write(slot,cancel)
                 from time import sleep
                 until = monotonic() + 1.5
-                while self.client.read_sysvar(f'TxBenchLab::Echo{NAMES.index(name)}') != cancel.ticket:
+                while self.client.read_sysvar(f'TxBenchLab::Echo{slot}') != cancel.ticket:
                     if monotonic() >= until:
                         raise CanoeError('未确认 TxBench 已恢复，请检查测量或停止测量')
                     sleep(.025)
-            del self.jobs[name]
+            del self.jobs[slot]
 
-    def progress(self,name):
+    def progress(self,name,kind=None):
         with self.lock:
             self._ready()
-            job = self.jobs[name]
+            slot = self._slot(name,kind)
+            job = self.jobs[slot]
             if self.client is not None:
-                slot = NAMES.index(name)
                 if self.client.read_sysvar(f'TxBenchLab::Echo{slot}') == job.ticket:
                     job.frames = int(self.client.read_sysvar(f'TxBenchLab::Frames{slot}'))
             if job.done:
-                del self.jobs[name]
+                del self.jobs[slot]
             return job
 
     def sample(self,name,kind,normal):
         # VirtualPublisher holds the lock for the whole output and ASC record.
-        job = self.jobs.get(name)
+        job = self.jobs.get(self._slot(name,kind))
         key = name,kind
         value = normal
         if job and not job.done and job.kind == kind:
@@ -152,9 +161,10 @@ class BenchLab:
         return value
 
     def emitted(self,name):
-        job = self.jobs.get(name)
-        if job and not job.done:
-            job.frames += 1
+        for kind in (1,2):
+            job = self.jobs.get(self._slot(name,kind))
+            if job and not job.done:
+                job.frames += 1
 
     def close(self):
         with self.lock:

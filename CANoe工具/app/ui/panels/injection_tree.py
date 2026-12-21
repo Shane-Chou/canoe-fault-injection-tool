@@ -36,7 +36,7 @@ class InjectionTree(QWidget):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._dbc_model = None
-        self._settings = QSettings("fi_panel", "injection_tree_263")
+        self._settings = QSettings("fi_panel", "injection_tree_270")
         self._build_ui()
 
     def _build_ui(self) -> None:

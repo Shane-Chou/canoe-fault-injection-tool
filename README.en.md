@@ -4,15 +4,15 @@
 
 **Turn a test case spreadsheet into a CAN signal sequence you can review, edit and replay.**
 
-This Windows tool helps engineers run repeatable tests in CANoe simulations. It maps inputs to signals in a DBC, schedules individual changes or entire test batches, and records each write, readback and restoration attempt. Version 2.5 also checks application-layer CRCs and rolling counters in raw ASC and BLF traces.
+Import cases from CSV or Excel, map inputs to DBC signals and run them in a CANoe simulation. Review readbacks and restore the original inputs. The sender can update CRCs and rolling counters automatically. Check the transmitted bytes in ASC or BLF traces.
 
-[Download v2.6.3-fix1 for Windows x64](https://github.com/Shane-Chou/canoe-fault-injection-tool/releases/download/v2.6.3-fix1/CANoe-Fault-Injection-Tool-v2.6.3-fix1-Windows-x64.zip) · [Example projects](https://github.com/Shane-Chou/canoe-fault-injection-tool/releases/download/v2.6.3-fix1/CANoe-Examples-v2.6.3.zip) · [Source only](https://github.com/Shane-Chou/canoe-fault-injection-tool/releases/download/v2.6.3-fix1/CANoe-Source-v2.6.3-fix1.zip) · [All releases](https://github.com/Shane-Chou/canoe-fault-injection-tool/releases) · [Changelog and checksums](CHANGELOG.md) · [User manual](使用说明_2.6.3.txt) · [Development and tests](docs/development.md)
+[Download v2.7 for Windows x64](https://github.com/Shane-Chou/canoe-fault-injection-tool/releases/download/v2.7/CANoe-Fault-Injection-Tool-v2.7-Windows-x64.zip) · [Example projects](https://github.com/Shane-Chou/canoe-fault-injection-tool/releases/download/v2.7/CANoe-Examples-v2.7.zip) · [Source only](https://github.com/Shane-Chou/canoe-fault-injection-tool/releases/download/v2.7/CANoe-Source-v2.7.zip) · [All releases](https://github.com/Shane-Chou/canoe-fault-injection-tool/releases) · [Changelog and checksums](CHANGELOG.md) · [User manual](docs/usage.en.md) · [Development and tests](docs/development.md)
 
-**v2.6.3-fix1** detects TxBench when extraction creates an extra folder. Keep your existing v2.6.3 examples. Extract the updated tool into a new directory, reconnect to TxBench and start measurement from the tool. Look for “TxBench 干扰已就绪” in the log.
+**v2.7** lets you set each signal’s start time and duration independently. Press `Ctrl+Enter` to add a fault during a run. [Case 07](示例工程/configs/cases/07_TxBench独立时间轴.csv) holds `SampleValue` at 50 for 30 seconds while injecting CRC and counter faults in sequence. The two faults can also overlap and end independently without restarting the signal timer.
 
 For your own project, extract the Windows x64 package, double-click `CANoe工具/启动工具.cmd` and select your configuration and DBC. Python is included.
 
-The application and linked manuals are in Chinese. The steps below include the Chinese control labels so you can find them in the interface.
+The interface is in Chinese. The [English user guide](docs/usage.en.md) pairs the on-screen labels with instructions for running case 07.
 
 ![The v2.5 active faults table shows a six-second ignition input and a speed change from 80 to 30 at three seconds.](docs/images/schedule.png)
 
@@ -61,6 +61,7 @@ The CANoe connection requires a licensed local installation. The tool prepares a
 | [04 Engine signals](示例工程/configs/cases/04_发动机多信号_离线.csv) | Offline rehearsal and expected-value columns | [demo.dbc](示例工程/sample_dbc/demo.dbc) |
 | [05 Batch selection](示例工程/configs/cases/05_批量选择示例.csv) | Multiple cases in one file and transitions between cases | `testTFS.dbc` |
 | [06 Two synchronized signals](示例工程/configs/cases/06_双信号同步.csv) | Signals in the same message and in different messages | `testTFS.dbc` |
+| [07 Independent timing](示例工程/configs/cases/07_TxBench独立时间轴.csv) | Timed signals, CRC offset and counter freeze | [TxBench/testTFS.dbc](示例工程/examples/TxBench/testTFS.dbc) |
 
 The [tester’s guide](docs/testing.md) covers input formats, time units, ambiguous signal names and troubleshooting.
 
@@ -79,7 +80,7 @@ The example contains 16 frames. Eleven pass, two establish the initial counter v
 | 0.050 s | `BenchStatus` · `0x321` | 4 | 2 | Counter jump |
 
 - The tool suggests fields by name. Use your communication specification to set the algorithm, covered bytes, fixed Data ID and counter range. Choose from 12 CRC presets or define custom parameters. CRC and counter checks can run independently.
-- The default `testTFS.dbc` has no CRC field. To practice editing rules, load `CRC_Demo.dbc`, import the matching JSON and open `example.asc`. The tool associates rules with the SHA-256 fingerprint of the DBC contents.
+- The `simcan1/testTFS.dbc` file has no CRC field. To practice editing rules, load `CRC_Demo.dbc`, import the matching JSON and open `example.asc`. The tool associates rules with the SHA-256 fingerprint of the DBC contents.
 - **跟踪 ASC** (follow ASC) starts at the end of the file and reads complete records as they arrive. The active faults table shows the latest frame result for each matching channel and message. Full reports and rule snapshots are saved in `logs/crc/`.
 - The sender can update counters and CRCs offline or in a CANoe Simulated Bus working copy. Manual disturbance examples run only in the optional TxBench example. Receive checks read the recorded frames. ARXML parsing and the full AUTOSAR E2E state machine remain unsupported.
 
@@ -94,7 +95,7 @@ The example contains 16 frames. Eleven pass, two establish the initial counter v
 
 ## Versions and maintenance
 
-The [changelog](CHANGELOG.md) lists source tags, changes and downloads from v2.0 through v2.6.3-fix1.
+The [changelog](CHANGELOG.md) lists source tags, changes and downloads from v2.0 through v2.7.
 
 See [Development and tests](docs/development.md) for the code structure, test commands, project copies and log locations. The Windows packages include a Python runtime and third-party dependencies. Follow the applicable licenses when using or distributing the examples and components.
 

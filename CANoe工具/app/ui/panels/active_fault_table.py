@@ -249,7 +249,7 @@ class ActiveFaultTable(QWidget):
         self.clear_btn.setText("清空队列" if manual else "清空计划")
         for col in _HELP:
             self._table.horizontalHeaderItem(col).setText(_COLUMNS[col]+(" ✎" if steps and not running else ""))
-        self._table.horizontalHeaderItem(4).setToolTip(_HELP[4]+(" 按队列顺序执行，等上一组定时完成后再执行下一组。" if manual else ""))
+        self._table.horizontalHeaderItem(4).setToolTip(_HELP[4]+(" 指定的时刻独立执行，可与其他行重叠。输入“自动”恢复顺序执行。" if manual else ""))
         self.steps = list(steps)
         self.busy = running
         self.origin = origin
@@ -280,7 +280,7 @@ class ActiveFaultTable(QWidget):
             if self.busy:
                 text+=" · 保持中" if all(s.status in ("保持中","已完成") for s in self.steps) else " · 执行中"
             elif self.manual_mode and self.width()>725:
-                text+=" · 拖动行调整顺序"
+                text+=" · 双击计划开始可重叠执行"
             elif self.width()>750:
                 text+=" · 双击修改，拖动调序"
         else:
@@ -378,6 +378,8 @@ class ActiveFaultTable(QWidget):
                     values[4]="同步 "+values[4]
                 if not s.duration_ms and i in replaced:
                     values[5]="至下次更新"
+                elif req.start_ms is not None and not self.busy:
+                    values[4] = "定时 " + values[4]
                 values[9]="拖动排序" if not self.busy else "查看信号"
             self._row(i,values,(_DRAG_HELP+"\n" if not self.busy else "")+f"{s.source}   {s.label} → {req.bus}.{target}\n{s.detail or s.fid}".strip())
             if s.status in ("执行中","保持中","写入中","失败"):

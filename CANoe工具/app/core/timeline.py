@@ -24,6 +24,7 @@ class Timeline:
                 events[s.end_ms][1].append(s)
         self.events = deque(sorted(events.items()))
         self.live = {}
+        self.appended = set()
         self.targets = {s.target for s in steps}
         self.cancel = threading.Event()
         self.run_id = uuid.uuid4().hex[:8]
@@ -71,6 +72,9 @@ class Timeline:
                 self.finish(service, cancelled=True)
                 return
             self._check_live(service,not self.events or self.events[0][0]-self.elapsed()>200)
+            if not self.events and not self.live and not self.appended:
+                self.finish(service)
+                return
             if not self.events or time.monotonic() < self.origin + self.events[0][0]/1000:
                 return
             _, (starts, ends) = self.events.popleft()
@@ -105,7 +109,7 @@ class Timeline:
                         service._log(f"[{self.run_id}] 用例 +{instant} ms  {s.req.bus} {s.req.message_name}.{s.req.signal_name} = {s.req.value} {'TxBench 已提交' if s.detail=='TxBench' else s.req.receipt_label}")
                     if any(s.end_ms is not None and self.elapsed() > s.end_ms+20 for s in group):
                         raise RuntimeError(f"{group[0].source} 确认耗时超过本段计划，请检查报文周期或延长时长")
-            if self.cancel.is_set() or (not self.events and not self.live):
+            if self.cancel.is_set() or (not self.events and not self.live and not self.appended):
                 self.finish(service,cancelled=self.cancel.is_set())
             else:
                 service._emit()
@@ -143,6 +147,13 @@ class Timeline:
             self.release(service,[s for s in running if s.status != "恢复失败"])
         except Exception as exc:
             error = (error + "；" if error else "") + "恢复未确认：" + str(exc)
+        for fid in list(self.appended):
+            try:
+                service._execute_stop(fid)
+                if fid in service._active:
+                    raise RuntimeError("未确认停止")
+            except Exception as exc:
+                error += f" 追加故障 {fid} 恢复失败：{exc}"
         for s in running:
             if s.status == "已完成" and (cancelled or error):
                 s.status = "已中止" if error else "已结束"

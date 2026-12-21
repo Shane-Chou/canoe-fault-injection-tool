@@ -44,6 +44,7 @@ logs/
 /示例工程/configs/crc/
 /示例工程/configs/cases/*
 !/示例工程/configs/cases/0[1-6]_*.csv
+!/示例工程/configs/cases/07_TxBench独立时间轴.csv
 !/示例工程/configs/crc_demo/example.asc
 *.xlsx
 *.xls

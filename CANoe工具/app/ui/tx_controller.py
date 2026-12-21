@@ -9,7 +9,7 @@ from app.core.tx_protection import compile_tx, save_profile, read_profile, Virtu
 from app.core.tx_simulation import prepare_workspace
 from app.core.bench_lab import BenchLab
 from app import EXAMPLES
-from app.core.bench_fixture import SAMPLE, matches, attach_fixture
+from app.core.bench_fixture import SAMPLE, SLOTS, matches, attach_fixture
 
 ROOT=Path(__file__).resolve().parents[2]
 
@@ -128,7 +128,7 @@ class TxController:
                 raise ValueError('当前客户端没有可验证的仿真发送接口')
             client.tx_fields={(f'can{t.channel}',name,s) for name,t in streams.items() for s in t.fields}
             if lab and work:
-                for slot in (0,1):
+                for slot in SLOTS:
                     client.read_sysvar(f'TxBenchLab::Ticket{slot}')
                     client.read_sysvar(f'TxBenchLab::Echo{slot}')
                     client.read_sysvar(f'TxBenchLab::Frames{slot}')

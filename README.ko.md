@@ -4,15 +4,15 @@
 
 **테스트 케이스 표를 불러와 CAN 신호의 입력 순서와 시점을 확인하고, 필요한 부분을 수정한 뒤 같은 조건으로 반복 실행할 수 있습니다.**
 
-CANoe 시뮬레이션과 소프트웨어 검증을 위한 Windows 도구입니다. DBC를 기준으로 테스트 입력을 신호에 연결하고, 단일 입력부터 수동 대기열과 여러 테스트 케이스까지 실행합니다. 각 입력의 전송 시점, 다시 읽은 값, 원래 값으로의 복원 결과를 기록합니다. v2.5부터는 ASC와 BLF 로그의 원시 프레임에서 응용 계층 CRC와 롤링 카운터도 검사할 수 있습니다.
+CSV 또는 Excel에서 테스트 케이스를 가져와 DBC 신호에 연결하고 CANoe 시뮬레이션에서 실행합니다. 입력값을 다시 읽어 확인하고 원래 값으로 복원할 수 있습니다. 송신 시 CRC와 롤링 카운터를 자동으로 갱신하고 ASC 또는 BLF에 기록된 프레임으로 결과를 검증할 수 있습니다.
 
-[Windows x64용 v2.6.3-fix1 무설치 패키지 다운로드](https://github.com/Shane-Chou/canoe-fault-injection-tool/releases/download/v2.6.3-fix1/CANoe-Fault-Injection-Tool-v2.6.3-fix1-Windows-x64.zip) · [예제 프로젝트](https://github.com/Shane-Chou/canoe-fault-injection-tool/releases/download/v2.6.3-fix1/CANoe-Examples-v2.6.3.zip) · [소스 코드](https://github.com/Shane-Chou/canoe-fault-injection-tool/releases/download/v2.6.3-fix1/CANoe-Source-v2.6.3-fix1.zip) · [전체 릴리스](https://github.com/Shane-Chou/canoe-fault-injection-tool/releases) · [변경 이력 및 체크섬](CHANGELOG.md) · [사용 설명서](使用说明_2.6.3.txt) · [개발 및 테스트](docs/development.md)
+[Windows x64용 v2.7 무설치 패키지 다운로드](https://github.com/Shane-Chou/canoe-fault-injection-tool/releases/download/v2.7/CANoe-Fault-Injection-Tool-v2.7-Windows-x64.zip) · [예제 프로젝트](https://github.com/Shane-Chou/canoe-fault-injection-tool/releases/download/v2.7/CANoe-Examples-v2.7.zip) · [소스 코드](https://github.com/Shane-Chou/canoe-fault-injection-tool/releases/download/v2.7/CANoe-Source-v2.7.zip) · [전체 릴리스](https://github.com/Shane-Chou/canoe-fault-injection-tool/releases) · [변경 이력 및 체크섬](CHANGELOG.md) · [사용 설명서](docs/usage.ko.md) · [개발 및 테스트](docs/development.md)
 
-**v2.6.3-fix1**에서는 압축을 풀 때 폴더가 한 단계 더 생겨도 TxBench를 인식합니다. 기존 v2.6.3 예제는 그대로 사용할 수 있습니다. 새 폴더에 도구를 풀고 TxBench에 다시 연결한 뒤 도구에서 측정을 시작하세요. 로그에 “TxBench 干扰已就绪”가 표시되는지 확인하세요.
+**v2.7**에서는 신호별로 시작 시점과 지속 시간을 지정하고 실행 중 `Ctrl+Enter`로 결함을 추가할 수 있습니다. [07번 케이스](示例工程/configs/cases/07_TxBench独立时间轴.csv)는 `SampleValue`를 30초 동안 50으로 유지하면서 CRC 오류와 카운터 오류를 차례로 주입합니다. 두 오류를 동시에 적용해도 각 오류가 따로 종료되며 원래 신호의 타이머는 계속 진행됩니다.
 
 자체 프로젝트를 사용할 때는 Windows x64 패키지만 풀고 `CANoe工具/启动工具.cmd`를 더블 클릭한 뒤 사용할 프로젝트와 DBC를 선택하세요. Python이 포함되어 있습니다.
 
-프로그램 화면과 링크된 설명서는 중국어로 제공됩니다. 아래 절차에서는 화면에서 버튼을 쉽게 찾을 수 있도록 중국어 이름과 한국어 뜻을 함께 표기했습니다.
+화면은 중국어로 표시됩니다. [한국어 사용 설명서](docs/usage.ko.md)에서 실제 버튼 이름과 07번 케이스 실행 방법을 확인하세요.
 
 ![v2.5 활성 결함 표에서 점화 신호를 6초간 유지하고 3초 시점에 차속을 80에서 30으로 변경하는 예제](docs/images/schedule.png)
 
@@ -61,6 +61,7 @@ CANoe에 연결하려면 PC에 유효한 라이선스가 있는 CANoe가 설치�
 | [04 엔진 신호](示例工程/configs/cases/04_发动机多信号_离线.csv) | 오프라인 연습 및 기댓값 열 처리 | [demo.dbc](示例工程/sample_dbc/demo.dbc) |
 | [05 일괄 선택](示例工程/configs/cases/05_批量选择示例.csv) | 한 파일에 포함된 여러 케이스 선택 및 전환 | `testTFS.dbc` |
 | [06 신호 두 개 동기화](示例工程/configs/cases/06_双信号同步.csv) | 같은 메시지에 있는 신호와 서로 다른 메시지에 있는 신호의 동기화 | `testTFS.dbc` |
+| [07 신호별 독립 타이밍](示例工程/configs/cases/07_TxBench独立时间轴.csv) | 신호별 시간 설정, CRC 오프셋과 카운터 고정 | [TxBench/testTFS.dbc](示例工程/examples/TxBench/testTFS.dbc) |
 
 입력 형식, 시간 단위, 이름이 같은 신호의 구분 방법과 문제 해결 절차는 [테스트 담당자 가이드](docs/testing.md)를 참고하세요.
 
@@ -79,7 +80,7 @@ CANoe에 연결하려면 PC에 유효한 라이선스가 있는 CANoe가 설치�
 | 0.050초 | `BenchStatus` · `0x321` | 4 | 2 | 카운터 순서 건너뜀 |
 
 - 도구는 신호 이름을 바탕으로 필드 후보를 제안합니다. 프로젝트 통신 사양에 따라 알고리즘, 검사 대상 바이트, 고정 Data ID 및 카운터 범위를 설정하세요. CRC 기본 설정 12종과 사용자 지정 매개변수를 지원합니다. CRC와 카운터 검사는 각각 켜거나 끌 수 있습니다.
-- 기본 `testTFS.dbc`에는 CRC 필드가 없습니다. 규칙 편집을 연습하려면 `CRC_Demo.dbc`를 불러오고 해당 JSON 규칙을 가져온 뒤 `example.asc`를 엽니다. 도구는 DBC 파일 내용의 SHA-256 해시로 규칙을 구분합니다.
+- `simcan1/testTFS.dbc`에는 CRC 필드가 없습니다. 규칙 편집을 연습하려면 `CRC_Demo.dbc`를 불러오고 해당 JSON 규칙을 가져온 뒤 `example.asc`를 엽니다. 도구는 DBC 파일 내용의 SHA-256 해시로 규칙을 구분합니다.
 - **跟踪 ASC**(ASC 추적)는 현재 파일의 끝에서 시작해 새로 기록이 완료된 행만 읽습니다. 활성 결함 표에는 해당 채널과 메시지의 최신 프레임 결과가 표시됩니다. 전체 보고서와 검사에 사용한 규칙은 `logs/crc/`에 저장됩니다.
 - 오프라인 시뮬레이션과 CANoe Simulated Bus 작업 복사본에서 송신 카운터와 CRC를 자동으로 갱신할 수 있습니다. 수동 간섭 예제는 별도 예제 패키지의 TxBench에서만 동작합니다. 수신 검사는 기록된 프레임을 읽기만 합니다. ARXML 분석과 전체 AUTOSAR E2E 상태 기계는 지원하지 않습니다.
 
@@ -94,7 +95,7 @@ CANoe에 연결하려면 PC에 유효한 라이선스가 있는 CANoe가 설치�
 
 ## 버전 및 유지보수
 
-[변경 이력](CHANGELOG.md)에서 v2.0부터 v2.6.3-fix1까지의 소스 태그, 변경 사항과 다운로드 링크를 확인할 수 있습니다.
+[변경 이력](CHANGELOG.md)에서 v2.0부터 v2.7까지의 소스 태그, 변경 사항과 다운로드 링크를 확인할 수 있습니다.
 
 모듈별 역할, 테스트 명령어, 프로젝트 복사본과 로그 위치는 [개발 및 테스트](docs/development.md)를 참고하세요. Windows 패키지에는 Python 실행 환경과 외부 라이브러리가 포함됩니다. 예제와 구성 요소를 사용하거나 배포할 때는 각 라이선스 조건을 확인하세요.
 

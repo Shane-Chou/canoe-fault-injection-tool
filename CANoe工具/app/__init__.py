@@ -2,12 +2,13 @@
 
 from pathlib import Path
 
-__version__ = "2.6.3"
+__version__ = "2.7"
 
 
 def _example_root(base):
     # ZIP extractors may wrap either archive in a folder named after the ZIP.
-    wrappers = (f"示例工程_v{__version__}", f"CANoe-Examples-v{__version__}")
+    wrappers = (f"示例工程_v{__version__}", f"CANoe-Examples-v{__version__}",
+                "示例工程_v2.6.3", "CANoe-Examples-v2.6.3")
     roots = [base]
     if base.name.startswith(("CANoe工具_v", "CANoe-Fault-Injection-Tool-v", "CANoe-Source-v")):
         roots.append(base.parent)
