@@ -2,6 +2,8 @@
 
 # CANoe Fault Injection Tool
 
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
+
 **Turn a test case spreadsheet into a CAN signal sequence you can review, edit and replay.**
 
 Import cases from CSV or Excel, map inputs to DBC signals and run them in a CANoe simulation. Review readbacks and restore the original inputs. The sender can update CRCs and rolling counters automatically. Check the transmitted bytes in ASC or BLF traces.
@@ -98,6 +100,10 @@ The example contains 16 frames. Eleven pass, two establish the initial counter v
 The [changelog](CHANGELOG.md) lists source tags, changes and downloads from v2.0 through v2.7.
 
 See [Development and tests](docs/development.md) for the code structure, test commands, project copies and log locations. The Windows packages include a Python runtime and third-party dependencies. Follow the applicable licenses when using or distributing the examples and components.
+
+## License
+
+The [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE) applies to original material the project has the right to license. It permits commercial use, modification, distribution and sale of copies subject to its terms. Section 2 excludes Anthropic, PBC and other defined parties. Redistributors must preserve the copyright notice, permission notice and Section 2. Third-party components and materials retain their own licenses.
 
 ---
 

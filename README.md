@@ -2,6 +2,8 @@
 
 # CANoe 故障注入工具
 
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
+
 **把一张测试用例表变成可检查、可编辑、可重复执行的 CAN 信号时序。**
 
 从 CSV 或 Excel 导入测试用例，用 DBC 定位信号，在 CANoe 仿真中安排输入、检查读回并恢复原值。发送端可自动更新 CRC 和滚动计数器，接收端可从 ASC 或 BLF 原始帧复核结果。
@@ -96,6 +98,10 @@
 [版本历史](CHANGELOG.md)收录 v2.0 至 v2.7 的源码标签、变更及下载入口。
 
 当前源码的模块职责、测试指令、工程副本和日志路径见 [开发与测试](docs/development.md)。项目包含 Windows 运行环境和第三方依赖的使用说明。使用工程样例和分发文件时，请遵守对应组件的授权条件。
+
+## 许可证
+
+本项目的原创内容在权利人授权范围内采用 [MIT + NO CLAUDE License（MITNC-1.0）](LICENSE)。除第 2 条列明的 Anthropic, PBC 等主体外，符合许可条件的使用者可商用、修改、分发和销售副本。再分发时须保留版权声明、许可声明及第 2 条的限制。第三方组件和素材沿用各自的许可。
 
 ---
 

@@ -38,3 +38,10 @@ Use a licensed local installation of CANoe with an isolated **Simulated Bus**. R
 Inspect CAN1 frames `0x321` and `0x322` in CANoe Trace. Save an ASC file with Logging and open it under **CRC 校验** with the matching rules. CANoe Write shows application events. Use the raw trace to verify transmitted bytes.
 
 In a CANoe 13.0.117 comparison, the value stayed at 50 for 303 consecutive frames in both runs, with and without faults. The observed interval was about 30.30 seconds. Write confirmation and the message period affect the interval on the bus. The test covered TxBench simulation. Check receiver diagnostics, fallback and recovery separately against the ECU requirements.
+
+## Commercial use and redistribution
+
+[MITNC-1.0](../LICENSE) permits eligible users to use the project's original, licensed material commercially and to modify, distribute and sell copies. Anthropic, PBC and the other parties defined in Section 2 receive no rights.
+
+- **When sharing source code or a modified version**, include the full `LICENSE` to preserve the copyright notice, permission notice and Section 2. Redistribution, sublicensing and derivative works remain subject to Section 2.
+- **Before distributing the portable app**, check the licenses for Python, PyQt6 and other third-party components separately. If GPLv3 applies to the whole application, the additional restrictions in Section 2 of MITNC conflict with it. Running CANoe requires a separate license from Vector.
